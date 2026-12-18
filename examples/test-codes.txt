@@ -1,0 +1,4 @@
+otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example
+otpauth://totp/Sixty%20Second:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Sixty%20Second&period=60
+otpauth://totp/Eight%20Digits?secret=KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TFOQ&digits=8&algorithm=SHA256
+this line is not a code
