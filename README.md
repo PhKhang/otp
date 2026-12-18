@@ -1,3 +1,4 @@
+![Asteri on menu bar](images/menu_bar.png)
 # Asteri
 
 An OTP generator that lives in the menu bar, for macOS.
