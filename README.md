@@ -8,7 +8,7 @@ An OTP generator that lives in the menu bar, for macOS.
 - Simple, light and fast: one icon in the menu bar, no window, no Dock icon, native Swift with no dependencies, ~150 KB app size, starts in ~80 ms
 - Instantly copy your default code by clicking the menu bar icon
 - See how many seconds the code has left on hover
-- See all your codes on right click, pick the default one for copy, rename or delete them
+- See all your codes on right click and manage them
 - Import and export codes in `otpauth://` links format
 - Codes live in the macOS Keychain
 - Start at login, if you want it

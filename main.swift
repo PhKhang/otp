@@ -9,6 +9,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var copiedUntil = Date.distantPast
     private var hovering = false
     private var liveItems: [(NSMenuItem, Account)] = []
+    private var managing = false
+    private var codeRows: [NSMenuItem] = []
+    private var normalItems: [NSMenuItem] = []
+    private var manageHeader: NSMenuItem?
+    private var manageToggle: MenuButton?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if let saved = Vault.load() { accounts = saved } else { vaultReadable = false }
@@ -39,6 +44,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func copyDefault() {
         guard let a = accounts.first else { return showMenu() }
+        copy(a)
+    }
+
+    @objc private func copyCode(_ sender: NSMenuItem) { copy(accounts[sender.tag]) }
+
+    private func copy(_ a: Account) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(a.code(), forType: .string)
@@ -119,34 +130,66 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showMenu() {
+        item.menu = buildMenu()
+        item.button?.performClick(nil)
+        item.menu = nil
+    }
+
+    private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
         liveItems = []
+        codeRows = []
+        managing = false
+        let header = note("Manage Codes")
+        header.isHidden = true
+        menu.addItem(header)
         if !vaultReadable {
             menu.addItem(note("Can't read codes from the Keychain"))
         } else if accounts.isEmpty {
             menu.addItem(note("No codes yet: import a backup file"))
         }
         for (i, a) in accounts.enumerated() {
-            let row = NSMenuItem(title: a.label, action: nil, keyEquivalent: "")
-            row.state = i == 0 ? .on : .off
-            row.submenu = accountMenu(i)
+            let row = command(a.label, #selector(copyCode(_:)), tag: i, checked: i == 0)
+            row.toolTip = copyTip(i)
+            codeRows.append(row)
             liveItems.append((row, a))
             menu.addItem(row)
         }
         refreshCodes()
         menu.addItem(.separator())
-        menu.addItem(command("Import…", #selector(importFile), enabled: vaultReadable))
-        menu.addItem(command("Export…", #selector(exportFile), enabled: !accounts.isEmpty))
-        menu.addItem(.separator())
-        menu.addItem(command("Start at Login", #selector(toggleLogin),
-                             checked: SMAppService.mainApp.status == .enabled))
-        menu.addItem(command("Quit Asteri", #selector(quit), key: "q"))
-        item.menu = menu
-        item.button?.performClick(nil)
-        item.menu = nil
+        let toggle = NSMenuItem()
+        toggle.view = MenuButton(title: "Manage Codes…") { [weak self] in self?.toggleManaging() }
+        toggle.isHidden = accounts.isEmpty
+        menu.addItem(toggle)
+        let others = [
+            command("Import…", #selector(importFile), enabled: vaultReadable),
+            command("Export…", #selector(exportFile), enabled: !accounts.isEmpty),
+            .separator(),
+            command("Start at Login", #selector(toggleLogin), checked: SMAppService.mainApp.status == .enabled),
+            command("Quit Asteri", #selector(quit), key: "q"),
+        ]
+        others.forEach(menu.addItem)
+        manageHeader = header
+        manageToggle = toggle.view as? MenuButton
+        normalItems = others
+        return menu
     }
+
+    private func toggleManaging() {
+        managing.toggle()
+        manageHeader?.isHidden = !managing
+        manageToggle?.title = managing ? "Done" : "Manage Codes…"
+        normalItems.forEach { $0.isHidden = managing }
+        for (i, row) in codeRows.enumerated() {
+            row.action = managing ? nil : #selector(copyCode(_:))
+            row.submenu = managing ? accountMenu(i) : nil
+            row.toolTip = managing ? nil : copyTip(i)
+        }
+    }
+
+    private func copyTip(_ i: Int) -> String? { i == 0 ? nil : "Click to copy" }
 
     func menuDidClose(_ menu: NSMenu) { liveItems = [] }
 
@@ -284,6 +327,34 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate()
         alert.runModal()
     }
+}
+
+final class MenuButton: NSView {
+    var title: String { didSet { needsDisplay = true } }
+    private let onClick: () -> Void
+
+    init(title: String, onClick: @escaping () -> Void) {
+        self.title = title
+        self.onClick = onClick
+        super.init(frame: NSRect(x: 0, y: 0, width: 120, height: 24))
+        autoresizingMask = .width
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let lit = enclosingMenuItem?.isHighlighted == true
+        if lit {
+            NSColor.controlAccentColor.setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 5, yRadius: 5).fill()
+        }
+        let text = NSAttributedString(string: title, attributes: [
+            .font: NSFont.menuFont(ofSize: 0),
+            .foregroundColor: lit ? NSColor.selectedMenuItemTextColor : NSColor.labelColor])
+        text.draw(at: NSPoint(x: 28, y: (bounds.height - text.size().height) / 2))
+    }
+
+    override func mouseUp(with event: NSEvent) { onClick() }
 }
 
 let app = NSApplication.shared
