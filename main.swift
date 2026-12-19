@@ -351,7 +351,7 @@ final class MenuButton: NSView {
         let text = NSAttributedString(string: title, attributes: [
             .font: NSFont.menuFont(ofSize: 0),
             .foregroundColor: lit ? NSColor.selectedMenuItemTextColor : NSColor.labelColor])
-        text.draw(at: NSPoint(x: 28, y: (bounds.height - text.size().height) / 2))
+        text.draw(at: NSPoint(x: 30, y: (bounds.height - text.size().height) / 2))
     }
 
     override func mouseUp(with event: NSEvent) { onClick() }
